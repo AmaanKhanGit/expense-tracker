@@ -5,6 +5,7 @@ Welcome to the **Expense Tracker API Documentation**. This guide provides comple
 ---
 
 ## Table of Contents
+
 1. [General Information & Architecture](#1-general-information--architecture)
 2. [Authentication & Cookie Strategy](#2-authentication--cookie-strategy)
 3. [Standard Response & Error Formats](#3-standard-response--error-formats)
@@ -22,13 +23,13 @@ Welcome to the **Expense Tracker API Documentation**. This guide provides comple
 
 ## 1. General Information & Architecture
 
-| Item | Details |
-| :--- | :--- |
-| **Backend Base URL** | `http://localhost:3000` (or `process.env.VITE_API_URL`) |
-| **API Route Prefix** | `/api` |
-| **Content Type** | `application/json` |
-| **Authentication Type** | **HTTP-Only Cookies** (`accessToken`, `refreshToken`) |
-| **Credentials Mode** | **`withCredentials: true`** (Mandatory for all Axios / Fetch requests) |
+| Item                    | Details                                                                |
+| :---------------------- | :--------------------------------------------------------------------- |
+| **Backend Base URL**    | `http://localhost:3000` (or `process.env.VITE_API_URL`)                |
+| **API Route Prefix**    | `/api`                                                                 |
+| **Content Type**        | `application/json`                                                     |
+| **Authentication Type** | **HTTP-Only Cookies** (`accessToken`, `refreshToken`)                  |
+| **Credentials Mode**    | **`withCredentials: true`** (Mandatory for all Axios / Fetch requests) |
 
 > [!IMPORTANT]
 > **CORS & Credentials:** Because the backend uses HTTP-only cookies, all frontend requests must include `withCredentials: true` (or `credentials: 'include'` for native `fetch`). Furthermore, the backend must configure CORS with `origin: "http://localhost:5173"` and `credentials: true`.
@@ -61,7 +62,9 @@ The application uses a **dual-cookie JWT authentication architecture**:
 ## 3. Standard Response & Error Formats
 
 ### 3.1 Validation Error Response (`400 Bad Request`)
+
 Triggered when request payload fails `express-validator` schema validation:
+
 ```json
 {
   "status": "error",
@@ -79,7 +82,9 @@ Triggered when request payload fails `express-validator` schema validation:
 ```
 
 ### 3.2 Business Logic & AppError Response (`400`, `401`, `404`, `409`)
+
 Triggered when business checks fail:
+
 ```json
 {
   "message": "user already exists"
@@ -88,15 +93,15 @@ Triggered when business checks fail:
 
 ### 3.3 HTTP Status Codes Reference
 
-| Code | Meaning | Frontend Handling |
-| :--- | :--- | :--- |
-| `200 OK` | Request succeeded | Process data payload |
-| `201 Created` | Resource created successfully | Update local state / redirect |
-| `400 Bad Request` | Validation failure or invalid input | Render field errors or alert message |
-| `401 Unauthorized` | Missing / expired cookie or unverified email | Trigger `/api/auth/refresh` or redirect to `/login` |
-| `404 Not Found` | Resource / record not found | Show 404 alert or fallback UI |
-| `409 Conflict` | Unique constraint violated (e.g., duplicate budget for category + month) | Notify user of duplicate record |
-| `500 Server Error` | Unhandled backend exception | Show general error notification |
+| Code               | Meaning                                                                  | Frontend Handling                                   |
+| :----------------- | :----------------------------------------------------------------------- | :-------------------------------------------------- |
+| `200 OK`           | Request succeeded                                                        | Process data payload                                |
+| `201 Created`      | Resource created successfully                                            | Update local state / redirect                       |
+| `400 Bad Request`  | Validation failure or invalid input                                      | Render field errors or alert message                |
+| `401 Unauthorized` | Missing / expired cookie or unverified email                             | Trigger `/api/auth/refresh` or redirect to `/login` |
+| `404 Not Found`    | Resource / record not found                                              | Show 404 alert or fallback UI                       |
+| `409 Conflict`     | Unique constraint violated (e.g., duplicate budget for category + month) | Notify user of duplicate record                     |
+| `500 Server Error` | Unhandled backend exception                                              | Show general error notification                     |
 
 ---
 
@@ -136,7 +141,9 @@ const processQueue = (error: AxiosError | null) => {
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    const originalRequest = error.config as InternalAxiosRequestConfig & {
+      _retry?: boolean;
+    };
 
     // Ignore 401s on login, register, or refresh endpoints to avoid infinite loops
     const isAuthRoute =
@@ -144,7 +151,11 @@ api.interceptors.response.use(
       originalRequest.url?.includes("/auth/refresh") ||
       originalRequest.url?.includes("/auth/register");
 
-    if (error.response?.status === 401 && !originalRequest._retry && !isAuthRoute) {
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !isAuthRoute
+    ) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -171,7 +182,7 @@ api.interceptors.response.use(
     }
 
     return Promise.reject(error);
-  }
+  },
 );
 ```
 
@@ -344,7 +355,11 @@ export interface UpdateTransactionResponse {
 // ==========================================
 // Budget
 // ==========================================
-export type BudgetStatus = "no_budget" | "under_budget" | "fully_used" | "over_budget";
+export type BudgetStatus =
+  | "no_budget"
+  | "under_budget"
+  | "fully_used"
+  | "over_budget";
 
 export interface Budget {
   _id: string;
@@ -425,6 +440,7 @@ export interface MonthlyTrendItem {
 ### Auth Endpoints (`/api/auth`)
 
 #### 1. Register User
+
 Creates a new user profile and sends an email verification link.
 
 - **Route:** `POST /api/auth/register`
@@ -433,11 +449,11 @@ Creates a new user profile and sends an email verification link.
 
 **Request Body Schema:**
 
-| Field | Type | Required? | Validation Rules & Constraints |
-| :--- | :--- | :--- | :--- |
-| `name` | string | **Required** | `trim()`, not empty, string |
-| `email` | string | **Required** | `trim()`, not empty, valid email, normalized |
-| `password` | string | **Required** | Minimum 6 characters (`min: 6`) |
+| Field      | Type   | Required?    | Validation Rules & Constraints               |
+| :--------- | :----- | :----------- | :------------------------------------------- |
+| `name`     | string | **Required** | `trim()`, not empty, string                  |
+| `email`    | string | **Required** | `trim()`, not empty, valid email, normalized |
+| `password` | string | **Required** | Minimum 6 characters (`min: 6`)              |
 
 ```json
 // Example Request Body
@@ -449,6 +465,7 @@ Creates a new user profile and sends an email verification link.
 ```
 
 **Success Response (`201 Created`):**
+
 ```json
 {
   "message": "user created successfully",
@@ -461,6 +478,7 @@ Creates a new user profile and sends an email verification link.
 ```
 
 **Error Responses:**
+
 - `400 Bad Request` (Email duplicate):
   ```json
   { "message": "user already exists" }
@@ -485,6 +503,7 @@ Creates a new user profile and sends an email verification link.
 ---
 
 #### 2. Verify Email
+
 Verifies user's email via the token received from the confirmation link.
 
 - **Route:** `GET /api/auth/verify-email/:token`
@@ -492,11 +511,12 @@ Verifies user's email via the token received from the confirmation link.
 
 **Path Parameters:**
 
-| Parameter | Type | Required? | Description |
-| :--- | :--- | :--- | :--- |
-| `token` | string | **Required** | Raw token string received from `${FRONTEND_URL}/verify-email/:token` |
+| Parameter | Type   | Required?    | Description                                                          |
+| :-------- | :----- | :----------- | :------------------------------------------------------------------- |
+| `token`   | string | **Required** | Raw token string received from `${FRONTEND_URL}/verify-email/:token` |
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "email verification successfully!"
@@ -504,6 +524,7 @@ Verifies user's email via the token received from the confirmation link.
 ```
 
 **Error Responses:**
+
 - `400 Bad Request`:
   ```json
   { "message": "Invalid or expired verification token" }
@@ -512,6 +533,7 @@ Verifies user's email via the token received from the confirmation link.
 ---
 
 #### 3. Login User
+
 Authenticates user, verifies password, and sets HTTP-only cookies (`accessToken` and `refreshToken`).
 
 - **Route:** `POST /api/auth/login`
@@ -520,10 +542,10 @@ Authenticates user, verifies password, and sets HTTP-only cookies (`accessToken`
 
 **Request Body Schema:**
 
-| Field | Type | Required? | Validation Rules & Constraints |
-| :--- | :--- | :--- | :--- |
-| `email` | string | **Required** | `trim()`, not empty, valid email, normalized |
-| `password` | string | **Required** | not empty |
+| Field      | Type   | Required?    | Validation Rules & Constraints               |
+| :--------- | :----- | :----------- | :------------------------------------------- |
+| `email`    | string | **Required** | `trim()`, not empty, valid email, normalized |
+| `password` | string | **Required** | not empty                                    |
 
 ```json
 // Example Request Body
@@ -534,10 +556,12 @@ Authenticates user, verifies password, and sets HTTP-only cookies (`accessToken`
 ```
 
 **Cookies Set on Success:**
+
 - `accessToken`: maxAge 15 minutes, `httpOnly: true`, `sameSite: "lax"`
 - `refreshToken`: maxAge 7 days, `httpOnly: true`, `sameSite: "lax"`
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "user login successfully",
@@ -549,6 +573,7 @@ Authenticates user, verifies password, and sets HTTP-only cookies (`accessToken`
 ```
 
 **Error Responses:**
+
 - `400 Bad Request` (User not found):
   ```json
   { "message": "invalid credentials" }
@@ -565,6 +590,7 @@ Authenticates user, verifies password, and sets HTTP-only cookies (`accessToken`
 ---
 
 #### 4. Refresh Access Token
+
 Issues a new `accessToken` cookie using the valid `refreshToken` cookie.
 
 - **Route:** `POST /api/auth/refresh`
@@ -572,9 +598,11 @@ Issues a new `accessToken` cookie using the valid `refreshToken` cookie.
 - **Request Body:** None
 
 **Cookies Set on Success:**
+
 - `accessToken`: new token with 15 minutes validity
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "token generated successfully"
@@ -582,6 +610,7 @@ Issues a new `accessToken` cookie using the valid `refreshToken` cookie.
 ```
 
 **Error Responses:**
+
 - `401 Unauthorized`:
   ```json
   { "message": "Unauthorized" }
@@ -598,6 +627,7 @@ Issues a new `accessToken` cookie using the valid `refreshToken` cookie.
 ---
 
 #### 5. Logout User
+
 Clears the `accessToken` and `refreshToken` cookies from the browser.
 
 - **Route:** `POST /api/auth/logout`
@@ -605,6 +635,7 @@ Clears the `accessToken` and `refreshToken` cookies from the browser.
 - **Request Body:** None
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "logout successfull"
@@ -614,12 +645,14 @@ Clears the `accessToken` and `refreshToken` cookies from the browser.
 ---
 
 #### 6. Test Auth Status
+
 Sanity check route to verify whether current cookies authenticate properly.
 
 - **Route:** `GET /api/auth/test`
 - **Auth Required:** Yes (`accessToken` cookie)
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "everything's okay",
@@ -637,6 +670,7 @@ Sanity check route to verify whether current cookies authenticate properly.
 ### Category Endpoints (`/api/category`)
 
 #### 1. Add Category
+
 Creates a custom category for the logged-in user.
 
 - **Route:** `POST /api/category`
@@ -645,9 +679,9 @@ Creates a custom category for the logged-in user.
 
 **Request Body Schema:**
 
-| Field | Type | Required? | Validation Rules & Constraints |
-| :--- | :--- | :--- | :--- |
-| `title` | string | **Required** | `trim()`, not empty, automatically converted to lowercase |
+| Field          | Type   | Required?    | Validation Rules & Constraints                                           |
+| :------------- | :----- | :----------- | :----------------------------------------------------------------------- |
+| `title`        | string | **Required** | `trim()`, not empty, automatically converted to lowercase                |
 | `categoryType` | string | **Required** | `trim()`, not empty, lowercase, must be either `"income"` or `"expense"` |
 
 ```json
@@ -659,6 +693,7 @@ Creates a custom category for the logged-in user.
 ```
 
 **Success Response (`201 Created`):**
+
 ```json
 {
   "message": "category created successfully",
@@ -676,6 +711,7 @@ Creates a custom category for the logged-in user.
 ```
 
 **Error Responses:**
+
 - `400 Bad Request` (Duplicate category for same user & type):
   ```json
   { "message": "category already exists" }
@@ -704,6 +740,7 @@ Creates a custom category for the logged-in user.
 ---
 
 #### 2. Get Categories
+
 Retrieves all default system categories plus custom categories created by the current user (excluding any default categories that this user has marked as deleted).
 
 - **Route:** `GET /api/category`
@@ -711,6 +748,7 @@ Retrieves all default system categories plus custom categories created by the cu
 - **Query Params:** None
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "category fetched",
@@ -741,6 +779,7 @@ Retrieves all default system categories plus custom categories created by the cu
 ---
 
 #### 3. Delete Category
+
 Deletes a category. If it is a custom category created by the user, it is permanently deleted. If it is a default category, the user's ID is appended to `deletedBy` so it is hidden for this user.
 
 - **Route:** `DELETE /api/category/:id`
@@ -748,11 +787,12 @@ Deletes a category. If it is a custom category created by the user, it is perman
 
 **Path Parameters:**
 
-| Parameter | Type | Required? | Validation Rules |
-| :--- | :--- | :--- | :--- |
-| `id` | string | **Required** | Must be a valid 24-character hexadecimal MongoDB ObjectId |
+| Parameter | Type   | Required?    | Validation Rules                                          |
+| :-------- | :----- | :----------- | :-------------------------------------------------------- |
+| `id`      | string | **Required** | Must be a valid 24-character hexadecimal MongoDB ObjectId |
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "deleted successfully",
@@ -766,11 +806,16 @@ Deletes a category. If it is a custom category created by the user, it is perman
 ```
 
 **Error Responses:**
+
 - `400 Bad Request`:
   ```json
-  { "status": "error", "message": "Validation failed", "errors": [{ "msg": "Invalid budget ID", "path": "id" }] }
+  {
+    "status": "error",
+    "message": "Validation failed",
+    "errors": [{ "msg": "Invalid budget ID", "path": "id" }]
+  }
   ```
-  *(Note: Validator error message is `"Invalid budget ID"` because `idValidator` is shared).*
+  _(Note: Validator error message is `"Invalid budget ID"` because `idValidator` is shared)._
 - `404 Not Found`:
   ```json
   { "message": "category not found" }
@@ -781,6 +826,7 @@ Deletes a category. If it is a custom category created by the user, it is perman
 ### Transaction Endpoints (`/api/transactions`)
 
 #### 1. Add Transaction
+
 Creates a new income or expense transaction for the authenticated user.
 
 - **Route:** `POST /api/transactions`
@@ -789,18 +835,18 @@ Creates a new income or expense transaction for the authenticated user.
 
 **Request Body Schema:**
 
-| Field | Type | Required? | Validation Rules & Constraints |
-| :--- | :--- | :--- | :--- |
-| `amount` | number | **Required** | Must be a positive number > 0 (`isFloat({ gt: 0 })`) |
-| `type` | string | **Required** | `trim()`, must be either `"income"` or `"expense"` |
-| `category` | string | **Required** | `trim()`, string, max length 50 chars |
-| `description` | string | *Optional* | `trim()`, string, max length 500 chars |
-| `date` | string | **Required** | String in `YYYY-MM-DD` format (strict ISO8601 validation) |
+| Field         | Type   | Required?    | Validation Rules & Constraints                            |
+| :------------ | :----- | :----------- | :-------------------------------------------------------- |
+| `amount`      | number | **Required** | Must be a positive number > 0 (`isFloat({ gt: 0 })`)      |
+| `type`        | string | **Required** | `trim()`, must be either `"income"` or `"expense"`        |
+| `category`    | string | **Required** | `trim()`, string, max length 50 chars                     |
+| `description` | string | _Optional_   | `trim()`, string, max length 500 chars                    |
+| `date`        | string | **Required** | String in `YYYY-MM-DD` format (strict ISO8601 validation) |
 
 ```json
 // Example Request Body
 {
-  "amount": 1450.50,
+  "amount": 1450.5,
   "type": "expense",
   "category": "groceries",
   "description": "Weekly grocery supplies",
@@ -809,6 +855,7 @@ Creates a new income or expense transaction for the authenticated user.
 ```
 
 **Success Response (`201 Created`):**
+
 ```json
 {
   "message": "transaction added successfulyy"
@@ -816,6 +863,7 @@ Creates a new income or expense transaction for the authenticated user.
 ```
 
 **Error Responses:**
+
 - `400 Bad Request` (Validation error):
   ```json
   {
@@ -843,6 +891,7 @@ Creates a new income or expense transaction for the authenticated user.
 ---
 
 #### 2. Get Transactions (with Filtering & Pagination)
+
 Fetches transactions for the user, with pagination and optional filtering by type, category, and date range. Sorted in descending order of creation (`createdAt: -1`).
 
 - **Route:** `GET /api/transactions`
@@ -850,14 +899,14 @@ Fetches transactions for the user, with pagination and optional filtering by typ
 
 **Query Parameters:**
 
-| Parameter | Type | Required? | Default | Constraints & Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `page` | number | *Optional* | `1` | Integer $\ge 1$ |
-| `limit` | number | *Optional* | `10` | Integer between `1` and `100` |
-| `type` | string | *Optional* | - | Filter by `"income"` or `"expense"` |
-| `category` | string | *Optional* | - | Filter by category name (e.g. `"groceries"`) |
-| `startDate` | string | *Optional* | - | Filter transactions with date $\ge$ `startDate` (ISO string or `YYYY-MM-DD`) |
-| `endDate` | string | *Optional* | - | Filter transactions with date $\le$ `endDate` (ISO string or `YYYY-MM-DD`) |
+| Parameter   | Type   | Required?  | Default | Constraints & Description                                                    |
+| :---------- | :----- | :--------- | :------ | :--------------------------------------------------------------------------- |
+| `page`      | number | _Optional_ | `1`     | Integer $\ge 1$                                                              |
+| `limit`     | number | _Optional_ | `10`    | Integer between `1` and `100`                                                |
+| `type`      | string | _Optional_ | -       | Filter by `"income"` or `"expense"`                                          |
+| `category`  | string | _Optional_ | -       | Filter by category name (e.g. `"groceries"`)                                 |
+| `startDate` | string | _Optional_ | -       | Filter transactions with date $\ge$ `startDate` (ISO string or `YYYY-MM-DD`) |
+| `endDate`   | string | _Optional_ | -       | Filter transactions with date $\le$ `endDate` (ISO string or `YYYY-MM-DD`)   |
 
 ```http
 // Example Request
@@ -865,6 +914,7 @@ GET /api/transactions?type=expense&category=groceries&page=1&limit=10&startDate=
 ```
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "transaction fetched!",
@@ -893,6 +943,7 @@ GET /api/transactions?type=expense&category=groceries&page=1&limit=10&startDate=
 ---
 
 #### 3. Delete Transaction
+
 Deletes a specific transaction owned by the user.
 
 > [!WARNING]
@@ -903,11 +954,12 @@ Deletes a specific transaction owned by the user.
 
 **Path Parameters:**
 
-| Parameter | Type | Required? | Validation Rules |
-| :--- | :--- | :--- | :--- |
-| `id` | string | **Required** | Valid 24-char MongoDB ObjectId |
+| Parameter | Type   | Required?    | Validation Rules               |
+| :-------- | :----- | :----------- | :----------------------------- |
+| `id`      | string | **Required** | Valid 24-char MongoDB ObjectId |
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "transaction deleted!"
@@ -915,6 +967,7 @@ Deletes a specific transaction owned by the user.
 ```
 
 **Error Responses:**
+
 - `400 Bad Request`: Invalid ObjectId format.
 - `404 Not Found`:
   ```json
@@ -924,6 +977,7 @@ Deletes a specific transaction owned by the user.
 ---
 
 #### 4. Update Transaction
+
 Updates an existing transaction owned by the authenticated user.
 
 > [!NOTE]
@@ -935,27 +989,28 @@ Updates an existing transaction owned by the authenticated user.
 
 **Request Body Schema:**
 
-| Field | Type | Required? | Validation Rules & Constraints |
-| :--- | :--- | :--- | :--- |
-| `id` | string | **Required** | Valid MongoDB ObjectId (`isMongoId()`) |
-| `amount` | number | *Optional* | Positive float > 0 |
-| `type` | string | *Optional* | `"income"` or `"expense"` |
-| `category` | string | *Optional* | String, max 50 chars |
-| `description` | string | *Optional* | String, max 500 chars |
-| `date` | string | *Optional* | `YYYY-MM-DD` ISO8601 format |
+| Field         | Type   | Required?    | Validation Rules & Constraints         |
+| :------------ | :----- | :----------- | :------------------------------------- |
+| `id`          | string | **Required** | Valid MongoDB ObjectId (`isMongoId()`) |
+| `amount`      | number | _Optional_   | Positive float > 0                     |
+| `type`        | string | _Optional_   | `"income"` or `"expense"`              |
+| `category`    | string | _Optional_   | String, max 50 chars                   |
+| `description` | string | _Optional_   | String, max 500 chars                  |
+| `date`        | string | _Optional_   | `YYYY-MM-DD` ISO8601 format            |
 
-*(Note: At least one field among `amount`, `category`, `date`, `description`, or `type` must be present alongside `id`)*
+_(Note: At least one field among `amount`, `category`, `date`, `description`, or `type` must be present alongside `id`)_
 
 ```json
 // Example Request Body
 {
   "id": "6734ef0189ab...",
-  "amount": 1600.00,
+  "amount": 1600.0,
   "description": "Updated grocery bill"
 }
 ```
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "item updated successfully",
@@ -972,9 +1027,11 @@ Updates an existing transaction owned by the authenticated user.
   }
 }
 ```
-*(Note: Mongoose `findOneAndUpdate` without `{ new: true }` returns the document state before the update).*
+
+_(Note: Mongoose `findOneAndUpdate` without `{ new: true }` returns the document state before the update)._
 
 **Error Responses:**
+
 - `400 Bad Request` (Empty update):
   ```json
   { "message": "send atleast one field to update" }
@@ -989,6 +1046,7 @@ Updates an existing transaction owned by the authenticated user.
 ### Budget Endpoints (`/api/budget`)
 
 #### 1. Create Budget
+
 Sets a monthly spending budget for a specific category.
 
 - **Route:** `POST /api/budget`
@@ -997,12 +1055,12 @@ Sets a monthly spending budget for a specific category.
 
 **Request Body Schema:**
 
-| Field | Type | Required? | Validation Rules & Constraints |
-| :--- | :--- | :--- | :--- |
-| `category` | string | **Required** | `trim()`, lowercase. **Must match an active `expense` category** accessible to the user |
-| `amount` | integer | **Required** | Integer $\ge 1000$ (`"Budget amount must be at least 1000."`) |
-| `month` | integer | **Required** | Integer from `1` to `12` |
-| `year` | integer | **Required** | Integer from `2000` to `2100` |
+| Field      | Type    | Required?    | Validation Rules & Constraints                                                          |
+| :--------- | :------ | :----------- | :-------------------------------------------------------------------------------------- |
+| `category` | string  | **Required** | `trim()`, lowercase. **Must match an active `expense` category** accessible to the user |
+| `amount`   | integer | **Required** | Integer $\ge 1000$ (`"Budget amount must be at least 1000."`)                           |
+| `month`    | integer | **Required** | Integer from `1` to `12`                                                                |
+| `year`     | integer | **Required** | Integer from `2000` to `2100`                                                           |
 
 ```json
 // Example Request Body
@@ -1015,6 +1073,7 @@ Sets a monthly spending budget for a specific category.
 ```
 
 **Success Response (`201 Created`):**
+
 ```json
 {
   "message": "budget created successfully",
@@ -1032,6 +1091,7 @@ Sets a monthly spending budget for a specific category.
 ```
 
 **Error Responses:**
+
 - `404 Not Found` (Category does not exist or is an `income` category):
   ```json
   { "message": "category does not exists" }
@@ -1060,6 +1120,7 @@ Sets a monthly spending budget for a specific category.
 ---
 
 #### 2. Get Budgets
+
 Retrieves budgets set by the current user, optionally filtered by category, month, and year. Sorted by `{ year: -1, month: -1, createdAt: -1 }`.
 
 - **Route:** `GET /api/budget`
@@ -1067,11 +1128,11 @@ Retrieves budgets set by the current user, optionally filtered by category, mont
 
 **Query Parameters:**
 
-| Parameter | Type | Required? | Constraints & Description |
-| :--- | :--- | :--- | :--- |
-| `category` | string | *Optional* | Filter by category title |
-| `month` | number | *Optional* | Filter by month (`1` - `12`) |
-| `year` | number | *Optional* | Filter by year (`2000` - `2100`) |
+| Parameter  | Type   | Required?  | Constraints & Description        |
+| :--------- | :----- | :--------- | :------------------------------- |
+| `category` | string | _Optional_ | Filter by category title         |
+| `month`    | number | _Optional_ | Filter by month (`1` - `12`)     |
+| `year`     | number | _Optional_ | Filter by year (`2000` - `2100`) |
 
 ```http
 // Example Request
@@ -1079,6 +1140,7 @@ GET /api/budget?month=11&year=2026
 ```
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "bueget fetched",
@@ -1100,6 +1162,7 @@ GET /api/budget?month=11&year=2026
 ---
 
 #### 3. Update Budget
+
 Updates an existing budget record.
 
 - **Route:** `PATCH /api/budget/:id`
@@ -1108,20 +1171,20 @@ Updates an existing budget record.
 
 **Path Parameters:**
 
-| Parameter | Type | Required? | Validation Rules |
-| :--- | :--- | :--- | :--- |
-| `id` | string | **Required** | Valid 24-char MongoDB ObjectId |
+| Parameter | Type   | Required?    | Validation Rules               |
+| :-------- | :----- | :----------- | :----------------------------- |
+| `id`      | string | **Required** | Valid 24-char MongoDB ObjectId |
 
 **Request Body Schema:**
 
-| Field | Type | Required? | Validation Rules & Constraints |
-| :--- | :--- | :--- | :--- |
-| `category` | string | *Optional* | `trim()`, not empty, converted to lowercase |
-| `amount` | integer | *Optional* | Integer $\ge 1000$ |
-| `month` | integer | *Optional* | Integer `1` to `12` |
-| `year` | integer | *Optional* | Integer `2000` to `2100` |
+| Field      | Type    | Required?  | Validation Rules & Constraints              |
+| :--------- | :------ | :--------- | :------------------------------------------ |
+| `category` | string  | _Optional_ | `trim()`, not empty, converted to lowercase |
+| `amount`   | integer | _Optional_ | Integer $\ge 1000$                          |
+| `month`    | integer | _Optional_ | Integer `1` to `12`                         |
+| `year`     | integer | _Optional_ | Integer `2000` to `2100`                    |
 
-*(Note: At least one field must be provided to update)*
+_(Note: At least one field must be provided to update)_
 
 ```json
 // Example Request Body
@@ -1131,6 +1194,7 @@ Updates an existing budget record.
 ```
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "budget updated successfully"
@@ -1138,6 +1202,7 @@ Updates an existing budget record.
 ```
 
 **Error Responses:**
+
 - `400 Bad Request`:
   ```json
   { "message": "send atleast one field to update" }
@@ -1150,6 +1215,7 @@ Updates an existing budget record.
 ---
 
 #### 4. Delete Budget
+
 Deletes a specific budget entry.
 
 - **Route:** `DELETE /api/budget/:id`
@@ -1157,11 +1223,12 @@ Deletes a specific budget entry.
 
 **Path Parameters:**
 
-| Parameter | Type | Required? | Validation Rules |
-| :--- | :--- | :--- | :--- |
-| `id` | string | **Required** | Valid 24-char MongoDB ObjectId |
+| Parameter | Type   | Required?    | Validation Rules               |
+| :-------- | :----- | :----------- | :----------------------------- |
+| `id`      | string | **Required** | Valid 24-char MongoDB ObjectId |
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "budget deleted successfully"
@@ -1169,6 +1236,7 @@ Deletes a specific budget entry.
 ```
 
 **Error Responses:**
+
 - `404 Not Found`:
   ```json
   { "message": "no such a budget" }
@@ -1177,6 +1245,7 @@ Deletes a specific budget entry.
 ---
 
 #### 5. Budget Overview
+
 Provides an aggregated financial health overview for a specific month and year. Compares configured budgets against actual expense transactions, calculating overall budget usage and itemized per-category breakdown.
 
 - **Route:** `GET /api/budget/overview`
@@ -1184,10 +1253,10 @@ Provides an aggregated financial health overview for a specific month and year. 
 
 **Query Parameters:**
 
-| Parameter | Type | Required? | Constraints & Description |
-| :--- | :--- | :--- | :--- |
-| `month` | integer | **Required** | Integer `1` to `12` |
-| `year` | integer | **Required** | Integer `2000` to `2100` |
+| Parameter | Type    | Required?    | Constraints & Description |
+| :-------- | :------ | :----------- | :------------------------ |
+| `month`   | integer | **Required** | Integer `1` to `12`       |
+| `year`    | integer | **Required** | Integer `2000` to `2100`  |
 
 ```http
 // Example Request
@@ -1195,6 +1264,7 @@ GET /api/budget/overview?month=11&year=2026
 ```
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "data fetched!",
@@ -1227,12 +1297,14 @@ GET /api/budget/overview?month=11&year=2026
 ```
 
 **Status Enum Values & Meaning:**
+
 - `"no_budget"`: No budget configured (`totalBudget === 0`)
 - `"under_budget"`: Spending is below the budget (`totalSpent < totalBudget`)
 - `"fully_used"`: Spending exactly matches budget (`totalSpent === totalBudget`)
 - `"over_budget"`: Spending has exceeded budget limit (`totalSpent > totalBudget`)
 
 **Error Responses:**
+
 - `400 Bad Request` (Missing or invalid query params):
   ```json
   {
@@ -1254,6 +1326,7 @@ GET /api/budget/overview?month=11&year=2026
 ### Analytics Endpoints (`/api/analytics`)
 
 #### 1. Overall Analytics (Net Savings & Savings Rate)
+
 Calculates lifetime total income, total expense, net savings, and savings rate percentage across all transactions.
 
 - **Route:** `GET /api/analytics`
@@ -1261,6 +1334,7 @@ Calculates lifetime total income, total expense, net savings, and savings rate p
 - **Query Params:** None
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "data fetched",
@@ -1274,11 +1348,13 @@ Calculates lifetime total income, total expense, net savings, and savings rate p
   ]
 }
 ```
-*(Note: If the user has no transactions yet, `analytics` will be an empty array `[]`)*
+
+_(Note: If the user has no transactions yet, `analytics` will be an empty array `[]`)_
 
 ---
 
 #### 2. Category Breakdown
+
 Calculates lifetime expense totals grouped by category, sorted descending by highest expense first.
 
 - **Route:** `GET /api/analytics/category-breakdown`
@@ -1286,6 +1362,7 @@ Calculates lifetime expense totals grouped by category, sorted descending by hig
 - **Query Params:** None
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "data fetched",
@@ -1309,6 +1386,7 @@ Calculates lifetime expense totals grouped by category, sorted descending by hig
 ---
 
 #### 3. Monthly Trend
+
 Provides month-by-month financial history (income vs. expense), grouped chronologically using the `"Asia/Kolkata"` timezone.
 
 - **Route:** `GET /api/analytics/monthly-trend`
@@ -1316,6 +1394,7 @@ Provides month-by-month financial history (income vs. expense), grouped chronolo
 - **Query Params:** None
 
 **Success Response (`200 OK`):**
+
 ```json
 {
   "message": "data fetched!",
